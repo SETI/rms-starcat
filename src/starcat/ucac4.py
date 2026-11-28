@@ -79,6 +79,31 @@ class UCAC4Star(Star):
         '1PEAK_FIT', '2PEAK_FIT',
         'SECONDARY_PEAK_FIT']
 
+    # 2MASS photometric quality (ph_qual); A through D are valid measurements
+    UCAC4_2MASS_PH_QUAL_NONE = 0
+    UCAC4_2MASS_PH_QUAL_X = 1
+    UCAC4_2MASS_PH_QUAL_U = 2
+    UCAC4_2MASS_PH_QUAL_F = 3
+    UCAC4_2MASS_PH_QUAL_E = 4
+    UCAC4_2MASS_PH_QUAL_A = 5
+    UCAC4_2MASS_PH_QUAL_B = 6
+    UCAC4_2MASS_PH_QUAL_C = 7
+    UCAC4_2MASS_PH_QUAL_D = 8
+
+    UCAC4_2MASS_PH_QUAL_STRINGS: ClassVar[list[str]] = [
+        'NONE', 'X', 'U', 'F', 'E', 'A', 'B', 'C', 'D']
+
+    # 2MASS contamination and confusion flag (cc_flg)
+    UCAC4_2MASS_CC_FLAG_NONE = 0
+    UCAC4_2MASS_CC_FLAG_PERSISTENCE = 1
+    UCAC4_2MASS_CC_FLAG_CONFUSION = 2
+    UCAC4_2MASS_CC_FLAG_DIFFRACTION = 3
+    UCAC4_2MASS_CC_FLAG_STRIPE = 4
+    UCAC4_2MASS_CC_FLAG_BANDMERGE = 5
+
+    UCAC4_2MASS_CC_FLAG_STRINGS: ClassVar[list[str]] = [
+        '0', 'p', 'c', 'd', 's', 'b']
+
     def __init__(self) -> None:
         """Constructor for UCAC4Star.
 
@@ -210,6 +235,69 @@ class UCAC4Star(Star):
         self.johnson_mag_v: float | None = None
         """The Johnson V magnitude derived from APASS measurements."""
 
+        self.twomass_mag_j: float | None = None
+        """J magnitude from 2MASS, or None if the star has no 2MASS J magnitude"""
+
+        self.twomass_mag_h: float | None = None
+        """H magnitude from 2MASS, or None if the star has no 2MASS H magnitude"""
+
+        self.twomass_mag_k: float | None = None
+        """K_s magnitude from 2MASS, or None if the star has no 2MASS K_s magnitude"""
+
+        self.twomass_mag_j_sigma: float | None = None
+        """Uncertainty of J magnitude from 2MASS, or None if the star lacks that
+           magnitude or 2MASS did not give it an uncertainty (as for an upper limit)"""
+
+        self.twomass_mag_h_sigma: float | None = None
+        """Uncertainty of H magnitude from 2MASS, or None if the star lacks that
+           magnitude or 2MASS did not give it an uncertainty (as for an upper limit)"""
+
+        self.twomass_mag_k_sigma: float | None = None
+        """Uncertainty of K_s magnitude from 2MASS, or None if the star lacks that
+           magnitude or 2MASS did not give it an uncertainty (as for an upper limit)"""
+
+        self.twomass_ph_qual_j: int | None = None
+        """2MASS photometric quality of the J magnitude, or None if the star lacks
+           that magnitude:
+           0 = no ph_qual flag;
+           1 = X, no valid brightness estimate;
+           2 = U, upper limit on magnitude;
+           3 = F, no reliable estimate of the photometric error;
+           4 = E, goodness-of-fit quality of profile-fit poor;
+           5 = A, valid measurement, SNR > 10 and error < 0.10857;
+           6 = B, valid measurement, SNR > 7 and error < 0.15510;
+           7 = C, valid measurement, SNR > 5 and error < 0.21714;
+           8 = D, valid measurement, no SNR or error requirement
+        """
+
+        self.twomass_ph_qual_h: int | None = None
+        """2MASS photometric quality of the H magnitude, or None if the star lacks
+           that magnitude; the codes are those of :attr:`twomass_ph_qual_j`"""
+
+        self.twomass_ph_qual_k: int | None = None
+        """2MASS photometric quality of the K_s magnitude, or None if the star lacks
+           that magnitude; the codes are those of :attr:`twomass_ph_qual_j`"""
+
+        self.twomass_cc_flag_j: int | None = None
+        """2MASS contamination and confusion flag of the J magnitude, or None if the
+           star lacks that magnitude:
+           0 = no artifacts or contamination;
+           1 = p, source may be contaminated by a latent image;
+           2 = c, photometric confusion;
+           3 = d, diffraction spike confusion;
+           4 = s, electronic stripe;
+           5 = b, bandmerge confusion
+        """
+
+        self.twomass_cc_flag_h: int | None = None
+        """2MASS contamination and confusion flag of the H magnitude, or None if the
+           star lacks that magnitude; the codes are those of :attr:`twomass_cc_flag_j`"""
+
+        self.twomass_cc_flag_k: int | None = None
+        """2MASS contamination and confusion flag of the K_s magnitude, or None if
+           the star lacks that magnitude; the codes are those of
+           :attr:`twomass_cc_flag_j`"""
+
         self.id_str: str | None = None
         """A unique name indicating the position in the UCAC4 catalog"""
 
@@ -220,11 +308,17 @@ class UCAC4Star(Star):
         """Return a multi-line, human-readable summary of the star.
 
         The summary of :class:`~starcat.Star` is followed by the UCAC4-specific
-        attributes. Attributes that are not filled in are shown as ``None``, or as
-        ``NONE`` for the galaxy and extended source flags.
+        attributes, starting on a new line. Attributes that are not filled in are shown
+        as ``None``, or as ``NONE`` for the galaxy and extended source flags.
+        :attr:`~starcat.Star.vmag`, the aperture magnitude, keeps the ``VMAG`` label
+        every catalog's summary uses, so the lines of different catalogs' stars line up;
+        :attr:`vmag_model`, the fit model magnitude, is labeled ``MODEL VMAG``. The
+        2MASS line gives each band's magnitude and uncertainty, then the three bands'
+        photometric quality grades and contamination flags as two three-character codes
+        in J, H, K order, as 2MASS writes them (``-`` where a band has no grade or flag).
         """
 
-        ret = Star.__str__(self)
+        ret = Star.__str__(self) + '\n'
 
         ret += 'OBJTYPE '
         if self.obj_type is None:
@@ -234,11 +328,9 @@ class UCAC4Star(Star):
         ret += ' | '
 
         if self.vmag_model is None:
-            ret += 'APER VMAG None'
+            ret += 'MODEL VMAG None'
         else:
-            ret += f'APER VMAG {self.vmag_model:6.3f}'
-        ret += ' | '
-
+            ret += f'MODEL VMAG {self.vmag_model:6.3f}'
         ret += '\n'
 
         ret += 'DBL STAR FLAG='
@@ -302,6 +394,30 @@ class UCAC4Star(Star):
             ret += 'JOHNSON B None V None'
         else:
             ret += f'JOHNSON B {self.johnson_mag_b:6.3f} V {self.johnson_mag_v:6.3f}'
+        ret += '\n'
+
+        twomass = [('J', self.twomass_mag_j, self.twomass_mag_j_sigma,
+                    self.twomass_ph_qual_j, self.twomass_cc_flag_j),
+                   ('H', self.twomass_mag_h, self.twomass_mag_h_sigma,
+                    self.twomass_ph_qual_h, self.twomass_cc_flag_h),
+                   ('K', self.twomass_mag_k, self.twomass_mag_k_sigma,
+                    self.twomass_ph_qual_k, self.twomass_cc_flag_k)]
+        ret += '2MASS'
+        for name, mag, sigma, _, _ in twomass:
+            if mag is None:
+                ret += f' {name} None'
+            else:
+                ret += f' {name} {mag:6.3f} +/- '
+                ret += 'None' if sigma is None else f'{sigma:6.3f}'
+        quals = [q for _, _, _, q, _ in twomass]
+        flags = [c for _, _, _, _, c in twomass]
+        if any(q is not None for q in quals) or any(c is not None for c in flags):
+            ret += ' QUAL ' + ''.join(
+                '-' if not q else UCAC4Star.UCAC4_2MASS_PH_QUAL_STRINGS[q]
+                for q in quals)
+            ret += ' CC ' + ''.join(
+                '-' if c is None else UCAC4Star.UCAC4_2MASS_CC_FLAG_STRINGS[c]
+                for c in flags)
         ret += '\n'
 
         return ret
@@ -387,6 +503,35 @@ assert struct.calcsize(UCAC4_FMT) == UCAC4_RECORD_SIZE
 UCAC4_FMT_RA = '<i'
 UCAC4_RECORD_SIZE_RA = 4
 assert struct.calcsize(UCAC4_FMT_RA) == UCAC4_RECORD_SIZE_RA
+
+# The magnitude field value (millimag) for "no data"
+_UCAC4_NO_MAG = 20000
+
+# The 2MASS magnitude error field value for "no error estimate"
+_UCAC4_2MASS_NO_ERROR = 99
+
+
+def _decode_2mass(mag: int,
+                  flag: int,
+                  error: int) -> tuple[float | None, float | None, int | None, int | None]:
+    """Decode the 2MASS fields of one bandpass of a UCAC4 record.
+
+    Parameters:
+        mag: The magnitude field (millimag).
+        flag: The combined flag field (cc_flg * 10 + ph_qual).
+        error: The magnitude error field (1/100 mag).
+
+    Returns:
+        The magnitude, its uncertainty, the photometric quality flag, and the
+        contamination and confusion flag. All four are None if the magnitude is the
+        "no data" value; the uncertainty alone is None if the error is the "no error
+        estimate" value.
+    """
+
+    if mag == _UCAC4_NO_MAG:
+        return None, None, None, None
+    sigma = None if error == _UCAC4_2MASS_NO_ERROR else error * .01
+    return mag * .001, sigma, flag % 10, flag // 10
 
 
 class UCAC4StarCatalog(StarCatalog):
@@ -863,6 +1008,21 @@ class UCAC4StarCatalog(StarCatalog):
 #    here to fit into fewer bytes (1/100 mag instead of millimag).
 #    These data were taken from the j_msigcom, h_msigcom, and k_msigcom columns
 #    of the 2MASS point source catalog.  See note (10).
+#
+#    The catalog documentation does not give "no data" values for these. In
+#    the zone files a star with no 2MASS match (pts_key = 0) has 20000 for all
+#    three magnitudes and 0 for the flags and errors, and an error of 99 marks
+#    a magnitude 2MASS did not give an error for: every one with ph_qual U (an
+#    upper limit) or F, and a few with E or D.
+            (star.twomass_mag_j, star.twomass_mag_j_sigma,
+             star.twomass_ph_qual_j, star.twomass_cc_flag_j) = _decode_2mass(
+                 parsed[19], parsed[22], parsed[25])
+            (star.twomass_mag_h, star.twomass_mag_h_sigma,
+             star.twomass_ph_qual_h, star.twomass_cc_flag_h) = _decode_2mass(
+                 parsed[20], parsed[23], parsed[26])
+            (star.twomass_mag_k, star.twomass_mag_k_sigma,
+             star.twomass_ph_qual_k, star.twomass_cc_flag_k) = _decode_2mass(
+                 parsed[21], parsed[24], parsed[27])
 
             ##############
             # APASS DATA #
