@@ -299,7 +299,7 @@ class Star:
         ret += '\n'
 
         if self.vmag is not None:
-            ret += f'{self._vmag_label()} {self.vmag:6.3f} '
+            ret += f'VMAG {self.vmag:6.3f} '
             if self.vmag_sigma is not None:
                 ret += f'+/- {self.vmag_sigma:6.3f} '
 
@@ -322,15 +322,6 @@ class Star:
         ret += f' | SCLASS {self.spectral_class}'
 
         return ret
-
-    def _vmag_label(self) -> str:
-        """Return the label that :meth:`__str__` gives :attr:`vmag`.
-
-        A catalog that carries more than one visual magnitude overrides this to say
-        which of them :attr:`vmag` holds.
-        """
-
-        return 'VMAG'
 
     # This is a stupid thing to do, but it's necessary to avoid mypy from complaining
     # about missing attributes. mypy ignores attributes for classes that have a

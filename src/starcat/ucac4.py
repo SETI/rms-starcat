@@ -308,13 +308,17 @@ class UCAC4Star(Star):
         """Return a multi-line, human-readable summary of the star.
 
         The summary of :class:`~starcat.Star` is followed by the UCAC4-specific
-        attributes. Attributes that are not filled in are shown as ``None``, or as
-        ``NONE`` for the galaxy and extended source flags. :attr:`~starcat.Star.vmag`,
-        the aperture magnitude, is labeled ``APER VMAG`` and :attr:`vmag_model`, the fit
-        model magnitude, ``MODEL VMAG``.
+        attributes, starting on a new line. Attributes that are not filled in are shown
+        as ``None``, or as ``NONE`` for the galaxy and extended source flags.
+        :attr:`~starcat.Star.vmag`, the aperture magnitude, keeps the ``VMAG`` label
+        every catalog's summary uses, so the lines of different catalogs' stars line up;
+        :attr:`vmag_model`, the fit model magnitude, is labeled ``MODEL VMAG``. The
+        2MASS line gives each band's magnitude and uncertainty, then the three bands'
+        photometric quality grades and contamination flags as two three-character codes
+        in J, H, K order, as 2MASS writes them (``-`` where a band has no grade or flag).
         """
 
-        ret = Star.__str__(self)
+        ret = Star.__str__(self) + '\n'
 
         ret += 'OBJTYPE '
         if self.obj_type is None:
@@ -327,8 +331,6 @@ class UCAC4Star(Star):
             ret += 'MODEL VMAG None'
         else:
             ret += f'MODEL VMAG {self.vmag_model:6.3f}'
-        ret += ' | '
-
         ret += '\n'
 
         ret += 'DBL STAR FLAG='
@@ -400,30 +402,25 @@ class UCAC4Star(Star):
                     self.twomass_ph_qual_h, self.twomass_cc_flag_h),
                    ('K', self.twomass_mag_k, self.twomass_mag_k_sigma,
                     self.twomass_ph_qual_k, self.twomass_cc_flag_k)]
-        bands = []
-        for name, mag, sigma, ph_qual, cc_flag in twomass:
+        ret += '2MASS'
+        for name, mag, sigma, _, _ in twomass:
             if mag is None:
-                bands.append(f'{name} None')
-                continue
-            band = f'{name} {mag:6.3f} +/- '
-            band += 'None' if sigma is None else f'{sigma:6.3f}'
-            if ph_qual is not None:
-                band += f' QUAL {UCAC4Star.UCAC4_2MASS_PH_QUAL_STRINGS[ph_qual]}'
-            if cc_flag is not None:
-                band += f' CC {UCAC4Star.UCAC4_2MASS_CC_FLAG_STRINGS[cc_flag]}'
-            bands.append(band)
-        ret += '2MASS ' + ' | '.join(bands) + '\n'
+                ret += f' {name} None'
+            else:
+                ret += f' {name} {mag:6.3f} +/- '
+                ret += 'None' if sigma is None else f'{sigma:6.3f}'
+        quals = [q for _, _, _, q, _ in twomass]
+        flags = [c for _, _, _, _, c in twomass]
+        if any(q is not None for q in quals) or any(c is not None for c in flags):
+            ret += ' QUAL ' + ''.join(
+                '-' if not q else UCAC4Star.UCAC4_2MASS_PH_QUAL_STRINGS[q]
+                for q in quals)
+            ret += ' CC ' + ''.join(
+                '-' if c is None else UCAC4Star.UCAC4_2MASS_CC_FLAG_STRINGS[c]
+                for c in flags)
+        ret += '\n'
 
         return ret
-
-    def _vmag_label(self) -> str:
-        """Return the label that :meth:`__str__` gives :attr:`~starcat.Star.vmag`.
-
-        UCAC4 carries both an aperture magnitude (:attr:`~starcat.Star.vmag`) and a fit
-        model magnitude (:attr:`vmag_model`), so the label says which one this is.
-        """
-
-        return 'APER VMAG'
 
 #        TODO
 #        self.cat_match = None

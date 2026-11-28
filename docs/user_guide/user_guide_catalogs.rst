@@ -119,7 +119,9 @@ aperture magnitude, which the catalog considers the more robust of the two, and
 :attr:`~starcat.UCAC4Star.vmag_model` is the fit model magnitude, which is more
 accurate for well-behaved stars. The magnitude limits of a search apply to
 :attr:`~starcat.Star.vmag`. Either may be ``None`` where the catalog recorded
-no usable value. Printing a star labels them ``APER VMAG`` and ``MODEL VMAG``.
+no usable value. Printing a star labels the aperture magnitude ``VMAG``, as it labels
+the magnitude of every catalog's stars so that they line up, and the fit model magnitude
+``MODEL VMAG``.
 
 The 2MASS magnitudes are in :attr:`~starcat.UCAC4Star.twomass_mag_j`,
 :attr:`~starcat.UCAC4Star.twomass_mag_h`, and

@@ -115,14 +115,14 @@ def test_ucac4_star_str_empty() -> None:
     assert 'EXT SOURCE NONE' in s
     assert 'APASS B None V None G None R None I None' in s
     assert 'JOHNSON B None V None' in s
-    assert '2MASS J None | H None | K None' in s
+    assert '2MASS J None H None K None\n' in s
 
 
 def test_ucac4_star_str_2mass_without_flags() -> None:
     star = UCAC4Star()
     star.twomass_mag_j = 9.5
 
-    assert '2MASS J  9.500 +/- None | H None | K None' in str(star)
+    assert '2MASS J  9.500 +/- None H None K None\n' in str(star)
 
 
 def test_ucac4_star_str_populated(tmp_path: Path) -> None:
@@ -135,10 +135,10 @@ def test_ucac4_star_str_populated(tmp_path: Path) -> None:
     star = find(cat, allow_galaxy=True)[0]
     s = str(star)
 
-    assert 'OBJTYPE CLEAN' in s
-    # magm is the fit model magnitude and maga (vmag) the aperture magnitude
-    assert 'APER VMAG 10.500 +/-  0.050' in s
-    assert 'MODEL VMAG 10.000' in s
+    # maga (vmag) keeps the VMAG label every catalog uses; magm is the fit model magnitude
+    assert '\nVMAG 10.500 +/-  0.050' in s
+    assert 'APER VMAG' not in s
+    assert '\nOBJTYPE CLEAN | MODEL VMAG 10.000\n' in s
     assert 'DBL STAR FLAG=COMP2 TYPE=SECONDARY_PEAK' in s
     assert 'GALAXY Yes' in s
     assert 'EXT SOURCE Yes' in s
@@ -146,9 +146,8 @@ def test_ucac4_star_str_populated(tmp_path: Path) -> None:
             'G 10.800 +/-  0.040 R 10.900 +/-  0.050 '
             'I 11.100 +/-  0.060') in s
     assert 'JOHNSON B 11.000 V 10.500' in s
-    assert ('2MASS J  9.500 +/-  0.020 QUAL A CC 0 | '
-            'H  9.300 +/- None QUAL B CC c | '
-            'K  9.200 +/-  0.030 QUAL A CC 0') in s
+    assert ('2MASS J  9.500 +/-  0.020 H  9.300 +/- None K  9.200 +/-  0.030 '
+            'QUAL ABA CC 0c0\n') in s
 
 
 def test_ucac4_star_str_no_galaxy(tmp_path: Path) -> None:
