@@ -221,7 +221,9 @@ class UCAC4Star(Star):
 
         The summary of :class:`~starcat.Star` is followed by the UCAC4-specific
         attributes. Attributes that are not filled in are shown as ``None``, or as
-        ``NONE`` for the galaxy and extended source flags.
+        ``NONE`` for the galaxy and extended source flags. :attr:`~starcat.Star.vmag`,
+        the aperture magnitude, is labeled ``APER VMAG`` and :attr:`vmag_model`, the fit
+        model magnitude, ``MODEL VMAG``.
         """
 
         ret = Star.__str__(self)
@@ -234,9 +236,9 @@ class UCAC4Star(Star):
         ret += ' | '
 
         if self.vmag_model is None:
-            ret += 'APER VMAG None'
+            ret += 'MODEL VMAG None'
         else:
-            ret += f'APER VMAG {self.vmag_model:6.3f}'
+            ret += f'MODEL VMAG {self.vmag_model:6.3f}'
         ret += ' | '
 
         ret += '\n'
@@ -305,6 +307,15 @@ class UCAC4Star(Star):
         ret += '\n'
 
         return ret
+
+    def _vmag_label(self) -> str:
+        """Return the label that :meth:`__str__` gives :attr:`~starcat.Star.vmag`.
+
+        UCAC4 carries both an aperture magnitude (:attr:`~starcat.Star.vmag`) and a fit
+        model magnitude (:attr:`vmag_model`), so the label says which one this is.
+        """
+
+        return 'APER VMAG'
 
 #        TODO
 #        self.cat_match = None

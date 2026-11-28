@@ -97,7 +97,7 @@ def test_ucac4_star_str_empty() -> None:
 
     assert 'UNIQUE ID None' in s
     assert 'OBJTYPE None' in s
-    assert 'APER VMAG None' in s
+    assert 'MODEL VMAG None' in s
     assert 'DBL STAR FLAG=None TYPE=None' in s
     assert 'GALAXY NONE' in s
     assert 'EXT SOURCE NONE' in s
@@ -115,7 +115,9 @@ def test_ucac4_star_str_populated(tmp_path: Path) -> None:
     s = str(star)
 
     assert 'OBJTYPE CLEAN' in s
-    assert 'APER VMAG 10.000' in s
+    # magm is the fit model magnitude and maga (vmag) the aperture magnitude
+    assert 'APER VMAG 10.500 +/-  0.050' in s
+    assert 'MODEL VMAG 10.000' in s
     assert 'DBL STAR FLAG=COMP2 TYPE=SECONDARY_PEAK' in s
     assert 'GALAXY Yes' in s
     assert 'EXT SOURCE Yes' in s
