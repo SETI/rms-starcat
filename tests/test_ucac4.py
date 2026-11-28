@@ -86,6 +86,18 @@ def test_ucac4_star_defaults() -> None:
     assert star.apass_mag_i_sigma is None
     assert star.johnson_mag_b is None
     assert star.johnson_mag_v is None
+    assert star.twomass_mag_j is None
+    assert star.twomass_mag_h is None
+    assert star.twomass_mag_k is None
+    assert star.twomass_mag_j_sigma is None
+    assert star.twomass_mag_h_sigma is None
+    assert star.twomass_mag_k_sigma is None
+    assert star.twomass_ph_qual_j is None
+    assert star.twomass_ph_qual_h is None
+    assert star.twomass_ph_qual_k is None
+    assert star.twomass_cc_flag_j is None
+    assert star.twomass_cc_flag_h is None
+    assert star.twomass_cc_flag_k is None
     assert star.id_str is None
     assert star.id_str_ucac2 is None
 
@@ -103,13 +115,22 @@ def test_ucac4_star_str_empty() -> None:
     assert 'EXT SOURCE NONE' in s
     assert 'APASS B None V None G None R None I None' in s
     assert 'JOHNSON B None V None' in s
+    assert '2MASS J None | H None | K None' in s
+
+
+def test_ucac4_star_str_2mass_without_flags() -> None:
+    star = UCAC4Star()
+    star.twomass_mag_j = 9.5
+
+    assert '2MASS J  9.500 +/- None | H None | K None' in str(star)
 
 
 def test_ucac4_star_str_populated(tmp_path: Path) -> None:
     cat = make_catalog(tmp_path,
                        [record(cdf=23, leda=3, x2m=5,
                                apasm_g=10800, apasm_r=10900, apasm_i=11100,
-                               apase_g=4, apase_r=5, apase_i=6)])
+                               apase_g=4, apase_r=5, apase_i=6,
+                               icqflg2=26, e2mpho2=99)])
 
     star = find(cat, allow_galaxy=True)[0]
     s = str(star)
@@ -125,6 +146,9 @@ def test_ucac4_star_str_populated(tmp_path: Path) -> None:
             'G 10.800 +/-  0.040 R 10.900 +/-  0.050 '
             'I 11.100 +/-  0.060') in s
     assert 'JOHNSON B 11.000 V 10.500' in s
+    assert ('2MASS J  9.500 +/-  0.020 QUAL A CC 0 | '
+            'H  9.300 +/- None QUAL B CC c | '
+            'K  9.200 +/-  0.030 QUAL A CC 0') in s
 
 
 def test_ucac4_star_str_no_galaxy(tmp_path: Path) -> None:
@@ -196,6 +220,18 @@ def test_parse_star(tmp_path: Path) -> None:
     assert star.apass_mag_i_sigma == pytest.approx(0.99)
     assert star.johnson_mag_b == pytest.approx(11.)
     assert star.johnson_mag_v == pytest.approx(10.5)
+    assert star.twomass_mag_j == pytest.approx(9.5)
+    assert star.twomass_mag_h == pytest.approx(9.3)
+    assert star.twomass_mag_k == pytest.approx(9.2)
+    assert star.twomass_mag_j_sigma == pytest.approx(0.02)
+    assert star.twomass_mag_h_sigma == pytest.approx(0.03)
+    assert star.twomass_mag_k_sigma == pytest.approx(0.03)
+    assert star.twomass_ph_qual_j == UCAC4Star.UCAC4_2MASS_PH_QUAL_A
+    assert star.twomass_ph_qual_h == UCAC4Star.UCAC4_2MASS_PH_QUAL_A
+    assert star.twomass_ph_qual_k == UCAC4Star.UCAC4_2MASS_PH_QUAL_A
+    assert star.twomass_cc_flag_j == UCAC4Star.UCAC4_2MASS_CC_FLAG_NONE
+    assert star.twomass_cc_flag_h == UCAC4Star.UCAC4_2MASS_CC_FLAG_NONE
+    assert star.twomass_cc_flag_k == UCAC4Star.UCAC4_2MASS_CC_FLAG_NONE
 
     # Derived spectral class and temperature; B-V = 0.5 is closest to F7
     assert star.spectral_class == 'F7'
@@ -253,6 +289,42 @@ def test_missing_photometry(tmp_path: Path) -> None:
     assert star.johnson_mag_v is None
     assert star.spectral_class is None
     assert star.temperature is None
+
+
+def test_missing_2mass(tmp_path: Path) -> None:
+    # How the catalog encodes a star with no 2MASS match
+    cat = make_catalog(tmp_path, [record(pts_key=0, j_m=20000, h_m=20000, k_m=20000,
+                                         icqflg1=0, icqflg2=0, icqflg3=0,
+                                         e2mpho1=0, e2mpho2=0, e2mpho3=0)])
+
+    star = find(cat)[0]
+
+    assert star.twomass_mag_j is None
+    assert star.twomass_mag_h is None
+    assert star.twomass_mag_k is None
+    assert star.twomass_mag_j_sigma is None
+    assert star.twomass_mag_h_sigma is None
+    assert star.twomass_mag_k_sigma is None
+    assert star.twomass_ph_qual_j is None
+    assert star.twomass_ph_qual_h is None
+    assert star.twomass_ph_qual_k is None
+    assert star.twomass_cc_flag_j is None
+    assert star.twomass_cc_flag_h is None
+    assert star.twomass_cc_flag_k is None
+
+
+def test_2mass_flags_and_missing_error(tmp_path: Path) -> None:
+    # J: diffraction spike, quality C; K: an upper limit, which has no error
+    cat = make_catalog(tmp_path, [record(icqflg1=37, icqflg3=2, e2mpho3=99)])
+
+    star = find(cat)[0]
+
+    assert star.twomass_cc_flag_j == UCAC4Star.UCAC4_2MASS_CC_FLAG_DIFFRACTION
+    assert star.twomass_ph_qual_j == UCAC4Star.UCAC4_2MASS_PH_QUAL_C
+    assert star.twomass_mag_j_sigma == pytest.approx(0.02)
+    assert star.twomass_ph_qual_k == UCAC4Star.UCAC4_2MASS_PH_QUAL_U
+    assert star.twomass_mag_k == pytest.approx(9.2)
+    assert star.twomass_mag_k_sigma is None
 
 
 def test_tycho_photometry_conversion(tmp_path: Path) -> None:
@@ -485,6 +557,7 @@ def test_full_result_false(tmp_path: Path) -> None:
     assert star.num_img_total is None
     assert star.apass_mag_b is None
     assert star.johnson_mag_b is None
+    assert star.twomass_mag_j is None
     assert star.cat_match is None
     assert star.id_str is None
     assert star.spectral_class is None

@@ -126,7 +126,7 @@ for caching search results or moving them between processes:
        stars.append(star)
 
 Two things to know. On a subclass the dictionary also contains the class constants, so a
-:class:`~starcat.UCAC4Star` yields 66 entries rather than the 42 attributes it
+:class:`~starcat.UCAC4Star` yields 95 entries rather than the 54 attributes it
 actually carries; filter them out if that matters. And
 :meth:`~starcat.Star.from_dict` sets whatever keys it is given, including
 names that are not attributes of the class.

@@ -91,7 +91,7 @@ motion, and the catalog's own quality flags. What else is left out depends entir
 the catalog:
 
 - **UCAC4** has the most to gain and leaves the rest as ``None``: the uncertainties, the
-  image and epoch counts, the APASS photometry, the catalog match flags, the
+  image and epoch counts, the APASS and 2MASS photometry, the catalog match flags, the
   identification strings, and the derived spectral class and temperature.
 - **SPICE** omits only the temperature, which is the one value it has to derive.
 - **YBSC** ignores the option. Its records are parsed in full when the catalog is

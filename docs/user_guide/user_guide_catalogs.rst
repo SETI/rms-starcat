@@ -62,8 +62,9 @@ UCAC4
 
 UCAC4 (Zacharias et al. 2013) holds about 113 million stars and is complete from the
 brightest stars down to about magnitude R=16. Positional errors are 15 to 20 mas in the
-10 to 14 magnitude range. Most stars have proper motions, and over 50 million carry
-five-band photometry from APASS.
+10 to 14 magnitude range. Most stars have proper motions, over 50 million carry
+five-band photometry from APASS, and about 110 million carry near-infrared J, H, and K_s
+magnitudes from 2MASS.
 
 The data is distributed as 900 binary zone files in a ``u4b`` subdirectory, each covering
 0.2 degrees of declination and sorted by increasing right ascension. Only the zones that
@@ -113,12 +114,33 @@ ascension range is what saves records within them.**
    n_all = cat.count_stars(dec_min=np.radians(0.), dec_max=np.radians(0.2),
                            return_everything=True)
 
-A UCAC4 star carries two magnitudes: :attr:`~starcat.Star.vmag` is the
+A UCAC4 star carries two magnitudes of its own: :attr:`~starcat.Star.vmag` is the
 aperture magnitude, which the catalog considers the more robust of the two, and
 :attr:`~starcat.UCAC4Star.vmag_model` is the fit model magnitude, which is more
 accurate for well-behaved stars. The magnitude limits of a search apply to
 :attr:`~starcat.Star.vmag`. Either may be ``None`` where the catalog recorded
-no usable value.
+no usable value. Printing a star labels them ``APER VMAG`` and ``MODEL VMAG``.
+
+The 2MASS magnitudes are in :attr:`~starcat.UCAC4Star.twomass_mag_j`,
+:attr:`~starcat.UCAC4Star.twomass_mag_h`, and
+:attr:`~starcat.UCAC4Star.twomass_mag_k` (the K_s band), with uncertainties in
+:attr:`~starcat.UCAC4Star.twomass_mag_j_sigma` and its H and K counterparts. Each
+magnitude also carries the two 2MASS quality flags:
+:attr:`~starcat.UCAC4Star.twomass_ph_qual_j` (and ``_h``, ``_k``) is the photometric
+quality, where the class constants ``UCAC4_2MASS_PH_QUAL_A`` through
+``UCAC4_2MASS_PH_QUAL_D`` are valid measurements and the lower codes are upper limits or
+unreliable values, and :attr:`~starcat.UCAC4Star.twomass_cc_flag_j` (and ``_h``,
+``_k``) flags contamination and confusion. A magnitude the star lacks is ``None``, and so
+are its uncertainty and flags. An uncertainty is also ``None`` where 2MASS did not give
+one, as for an upper limit. Check the quality flag before using a magnitude; this loop
+keeps only valid J measurements:
+
+.. code-block:: python
+
+   for star in cat.find_stars(dec_min=np.radians(0.), dec_max=np.radians(0.2)):
+       if (star.twomass_ph_qual_j is not None and
+               star.twomass_ph_qual_j >= star.UCAC4_2MASS_PH_QUAL_A):
+           print(star.id_str, star.twomass_mag_j)
 
 UCAC4 records no spectral type. Where APASS supplies both a B and a V magnitude, this
 package estimates :attr:`~starcat.Star.spectral_class` from the resulting B-V
